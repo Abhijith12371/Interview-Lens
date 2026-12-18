@@ -45,8 +45,9 @@ Estimate for real use: about **1,700 tokens per interview**. A typical run of 5â
 ## 3. AI-assisted building (declared)
 
 - **Claude Code (Anthropic, model Claude Opus 5.5)** helped write the code (server, front-end, tests), the prompts, the architecture diagram and the first drafts of these documents. The team reviewed, tested and edited the output.
+- **Demo video:** the voice-over is synthetic speech from **Microsoft Edge neural text-to-speech** (voice "Andrew", via the open-source `edge-tts` tool, free). The script was written by the team with help from Claude Code. The screen recording is a real, unedited run of the agent (automated with Playwright; waiting time sped up and labelled on screen), and it was assembled with ffmpeg. See `video/`.
 - The **5 sample interviews are synthetic**. They were written for the demo and are not real people.
-- *[Team: add any other AI tools you used, e.g. for the video voice-over or editing.]*
+- *[Team: add any other AI tools you used.]*
 
 No AI tool used for building is called by the agent at runtime.
 

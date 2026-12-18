@@ -41,6 +41,7 @@ const CFG = {
   plan: preset.plan,
 };
 const PORT = Number(process.env.PORT || 3000);
+const IS_LOCAL = /localhost|127\.0\.0\.1/.test(CFG.baseUrl);
 const MAX_INTERVIEW_CHARS = 12000;
 const INTERVIEWER_PREFIX = /^\s*(q|interviewer|me|founder)\s*[:\-–]/i;
 
@@ -97,13 +98,16 @@ async function chatJSON(system, user) {
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     };
     if (useJsonMode) body.response_format = { type: 'json_object' };
+    // Local models can take minutes per call: stream so headers arrive at once (Node's fetch drops
+    // responses whose headers take longer than 5 minutes).
+    const streaming = IS_LOCAL;
+    if (streaming) { body.stream = true; body.stream_options = { include_usage: true }; }
     const t0 = Date.now();
     let res;
     try {
       res = await fetch(`${CFG.baseUrl}/chat/completions`, { method: 'POST', headers, body: JSON.stringify(body) });
     } catch (e) {
-      const local = /localhost|127\.0\.0\.1/.test(CFG.baseUrl);
-      throw new Error(local
+      throw new Error(IS_LOCAL
         ? `Cannot reach the local model at ${CFG.baseUrl}. Is Ollama running? Install it from https://ollama.com and run: ollama pull ${CFG.model}`
         : `Cannot reach ${CFG.baseUrl}: ${e.message}`);
     }
@@ -118,7 +122,7 @@ async function chatJSON(system, user) {
       if (res.status === 400 && useJsonMode && /response_format|json/i.test(text)) { useJsonMode = false; continue; }
       throw new Error(`LLM error ${res.status}: ${text.slice(0, 300)}`);
     }
-    const data = await res.json();
+    const data = streaming ? await readStream(res) : await res.json();
     const content = data?.choices?.[0]?.message?.content || '';
     const json = parseJSONLoose(content);
     if (!json) {
@@ -137,6 +141,31 @@ async function chatJSON(system, user) {
     };
   }
   throw new Error('LLM request failed after retries.');
+}
+
+/** Reads an OpenAI-style SSE stream into the same shape as a non-streamed response. */
+async function readStream(res) {
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '', content = '', usage = null;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let nl;
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (payload === '[DONE]') continue;
+      try {
+        const j = JSON.parse(payload);
+        content += j?.choices?.[0]?.delta?.content || '';
+        if (j.usage) usage = j.usage;
+      } catch { /* ignore keep-alive / partial lines */ }
+    }
+  }
+  return { choices: [{ message: { content } }], usage };
 }
 
 function parseJSONLoose(text) {
@@ -191,7 +220,11 @@ function verifyQuote(quote, interviewText) {
 const TYPES = ['pain', 'workaround', 'willingness_to_pay', 'objection', 'other_need'];
 const STANCES = ['supports', 'contradicts', 'neutral'];
 function cleanInsight(raw, interview) {
-  const quote = String(raw.quote || '').trim();
+  // Models sometimes prepend the speaker ("Aisha: ...") or wrap the quote in quote marks — strip both.
+  const quote = String(raw.quote || '').trim()
+    .replace(/^[\p{L}][\p{L} .'-]{0,30}:\s*/u, '')
+    .replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g, '')
+    .trim();
   return {
     interview_id: interview.id,
     interview_label: interview.label,
@@ -211,7 +244,7 @@ async function extract({ hypothesis, interviews }) {
   const list = interviews.map((iv, i) => ({ id: String(iv.id || `INT${i + 1}`), label: String(iv.label || `Interview ${i + 1}`).slice(0, 120), text: String(iv.text || '').slice(0, MAX_INTERVIEW_CHARS) }))
     .filter((iv) => iv.text.trim());
   const usage = newUsage();
-  const results = await mapLimit(list, 2, async (iv) => {
+  const results = await mapLimit(list, IS_LOCAL ? 1 : 2, async (iv) => {
     if (CFG.provider === 'mock') return mockExtract(iv);
     const user = `FOUNDER'S HYPOTHESIS:\n${hypothesis}\n\nINTERVIEW "${iv.label}":\n"""\n${iv.text}\n"""\n\nExtract the insights now. JSON only.`;
     const r = await chatJSON(EXTRACT_SYSTEM, user);
@@ -222,13 +255,13 @@ async function extract({ hypothesis, interviews }) {
   let n = 0;
   results.forEach((json, idx) => {
     const iv = list[idx];
-    for (const raw of (Array.isArray(json?.insights) ? json.insights : [])) {
+    for (const raw of (Array.isArray(json?.insights) ? json.insights : []).filter((x) => x && typeof x === 'object')) {
       const ins = cleanInsight(raw, iv);
       if (!ins.quote && !ins.summary) continue;
       ins.id = `I${++n}`;
       insights.push(ins);
     }
-    for (const f of (Array.isArray(json?.interviewer_flags) ? json.interviewer_flags : [])) {
+    for (const f of (Array.isArray(json?.interviewer_flags) ? json.interviewer_flags : []).filter((x) => x && typeof x === 'object')) {
       const question = String(f.question || '').trim();
       if (!question) continue;
       // keep a flag only if the question really is in the interview
@@ -285,12 +318,15 @@ function computeMetrics(approved, interviewsTotal, rejectedCount, flags) {
   };
 }
 
+/** Array of plain objects only: small models sometimes emit null entries or a string instead of a list. */
+function objs(x) { return Array.isArray(x) ? x.filter((o) => o && typeof o === 'object') : []; }
+
 function sanitizeSynthesis(json, approved, metrics) {
   const valid = new Map(approved.map((i) => [i.id, i]));
   const ids = (arr) => (Array.isArray(arr) ? arr.map(String).filter((x) => valid.has(x)) : []);
   const invented = new Set();
   const track = (arr) => { (Array.isArray(arr) ? arr : []).forEach((x) => { if (!valid.has(String(x))) invented.add(String(x)); }); };
-  const themes = (json?.themes || []).map((t) => {
+  const themes = objs(json?.themes).map((t) => {
     track(t.insight_ids);
     const insight_ids = ids(t.insight_ids);
     const interviewCount = new Set(insight_ids.map((id) => valid.get(id).interview_id)).size;
@@ -298,8 +334,8 @@ function sanitizeSynthesis(json, approved, metrics) {
     const strength = interviewCount >= 3 ? 'strong' : interviewCount === 2 ? 'moderate' : 'weak';
     return { name: String(t.name || 'Theme'), summary: String(t.summary || ''), insight_ids, interview_count: interviewCount, strength, model_said: t.strength };
   }).filter((t) => t.insight_ids.length);
-  const ev = (arr) => (Array.isArray(arr) ? arr : []).map((e) => { track(e.insight_ids); return { point: String(e.point || ''), insight_ids: ids(e.insight_ids) }; }).filter((e) => e.point);
-  const a = json?.assessment || {};
+  const ev = (arr) => objs(arr).map((e) => { track(e.insight_ids); return { point: String(e.point || ''), insight_ids: ids(e.insight_ids) }; }).filter((e) => e.point);
+  const a = (json?.assessment && typeof json.assessment === 'object') ? json.assessment : {};
   let confidence = ['low', 'medium', 'high'].includes(a.confidence) ? a.confidence : 'low';
   if (metrics.interviews_total < 5 && confidence === 'high') confidence = 'medium';
   return {
@@ -313,8 +349,8 @@ function sanitizeSynthesis(json, approved, metrics) {
       what_would_change_my_mind: String(a.what_would_change_my_mind || ''),
     },
     devils_advocate: String(json?.devils_advocate || ''),
-    blind_spots: (json?.blind_spots || []).map(String).slice(0, 8),
-    next_questions: (json?.next_questions || []).map((q) => ({ question: String(q.question || ''), why: String(q.why || ''), tests: String(q.tests || '') })).filter((q) => q.question).slice(0, 8),
+    blind_spots: (Array.isArray(json?.blind_spots) ? json.blind_spots : []).filter(Boolean).map(String).slice(0, 8),
+    next_questions: objs(json?.next_questions).map((q) => ({ question: String(q.question || ''), why: String(q.why || ''), tests: String(q.tests || '') })).filter((q) => q.question).slice(0, 8),
     invented_ids_removed: [...invented],
   };
 }
@@ -398,6 +434,11 @@ function serveStatic(p, res) {
   });
 }
 
+// Runs on slow local models can take many minutes: disable Node's default 5-minute request timeout.
+server.requestTimeout = 0;
+server.headersTimeout = 0;
+server.timeout = 0;
+
 if (require.main === module) {
   server.listen(PORT, () => {
     console.log(`\n  InterviewLens running at http://localhost:${PORT}`);
@@ -408,7 +449,7 @@ if (require.main === module) {
     console.log('');
   });
 }
-module.exports = { verifyQuote, parseJSONLoose, computeMetrics, sanitizeSynthesis, mockExtract };
+module.exports = { verifyQuote, parseJSONLoose, computeMetrics, sanitizeSynthesis, mockExtract, cleanInsight };
 
 // ---------------------------------------------------------------- helpers
 function modelInfo() { return { provider: CFG.provider, model: CFG.model, plan: CFG.plan, ready: !(CFG.needsKey && !CFG.apiKey), offline: CFG.provider === 'mock', paid: CFG.paid }; }

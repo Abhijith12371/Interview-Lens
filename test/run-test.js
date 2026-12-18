@@ -5,7 +5,7 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { verifyQuote, parseJSONLoose, sanitizeSynthesis, computeMetrics } = require('../server.js');
+const { verifyQuote, parseJSONLoose, sanitizeSynthesis, computeMetrics, cleanInsight } = require('../server.js');
 
 const iv = 'Q: Don\'t you find chasing payments frustrating?\nMarco: Not really, to be honest. Most of my work is through an agency.';
 assert.equal(verifyQuote('Not really, to be honest.', iv).status, 'verified');
@@ -13,6 +13,7 @@ assert.equal(verifyQuote('not really — to be honest', iv).status, 'verified', 
 assert.equal(verifyQuote("Don't you find chasing payments frustrating?", iv).status, 'interviewer_words');
 assert.equal(verifyQuote('I absolutely hate chasing payments every week', iv).status, 'not_found');
 assert.equal(verifyQuote('Most of my work comes through an agency', iv).status, 'partial');
+assert.equal(cleanInsight({ quote: "Marco: 'Not really, to be honest.'" }, { id: 'INT2', label: 'M', text: iv }).verification.status, 'verified', 'speaker prefix + quote marks stripped');
 assert.deepEqual(parseJSONLoose('```json\n{"a":1}\n```'), { a: 1 });
 assert.deepEqual(parseJSONLoose('<think>hmm</think> sure: {"a":2} done'), { a: 2 });
 
@@ -28,13 +29,21 @@ assert.deepEqual(s.themes[0].insight_ids, ['I1'], 'invented ids removed');
 assert.equal(s.themes[0].strength, 'weak', 'strength recomputed from interview coverage');
 assert.equal(s.assessment.confidence, 'medium', 'high confidence capped for small samples');
 assert.deepEqual(s.invented_ids_removed, ['I99']);
+const junk = sanitizeSynthesis({ themes: [null, { name: 'y', insight_ids: ['I2'] }], evidence_for: [null], blind_spots: 'none', next_questions: [null], assessment: null }, approved, m);
+assert.equal(junk.themes.length, 1, 'null themes ignored');
+assert.deepEqual(junk.blind_spots, [], 'non-array blind spots ignored');
 console.log('unit tests: OK');
 
 if (process.argv.includes('--e2e')) (async () => {
   const notes = fs.readFileSync(path.join(__dirname, '..', 'samples', 'freelance-invoicing.txt'), 'utf8');
   const interviews = notes.split(/^###\s*/m).filter((c) => c.trim()).map((c, i) => ({ id: `INT${i + 1}`, label: c.split('\n')[0].trim(), text: c.split('\n').slice(1).join('\n').trim() }));
   const hypothesis = 'Freelance designers lose 3+ hours a month chasing late client payments, and would pay about €9/month for a tool that automates invoice reminders.';
-  const post = async (u, b) => { const r = await fetch((process.env.BASE || 'http://localhost:3000') + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+  const post = (u, b) => new Promise((resolve, reject) => {
+    const req = require('node:http').request((process.env.BASE || 'http://localhost:3000') + u, { method: 'POST', headers: { 'Content-Type': 'application/json' } }, (res) => {
+      let d = ''; res.on('data', (c) => (d += c)); res.on('end', () => { try { const j = JSON.parse(d); res.statusCode >= 400 ? reject(new Error(j.error)) : resolve(j); } catch (e) { reject(e); } });
+    });
+    req.on('error', reject); req.end(JSON.stringify(b));
+  });
   let t = Date.now();
   const ex = await post('/api/extract', { hypothesis, interviews });
   const counts = ex.insights.reduce((a, i) => ((a[i.verification.status] = (a[i.verification.status] || 0) + 1), a), {});
