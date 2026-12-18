@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#cfcdc5;stroke-width:1.5;rx:12}
+      .llm{fill:#eef2fe;stroke:#2f5bea}
+      .code{fill:#eef8f1;stroke:#1f8a4c}
+      .human{fill:#fff6e0;stroke:#b7791f;stroke-width:2.5}
+      .t{font-weight:700;fill:#1d1d1f}
+      .s{fill:#555;font-size:12px}
+      .l{stroke:#555;stroke-width:1.6;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1000" height="640" fill="#f6f5f1"/>
+  <text x="30" y="38" font-size="22" font-weight="700" fill="#1d1d1f">InterviewLens — architecture</text>
+  <text x="30" y="60" class="s">Browser (vanilla JS) ⇄ Node.js server (zero dependencies) ⇄ any free OpenAI-compatible model endpoint</text>
+
+  <!-- legend -->
+  <rect x="640" y="22" width="18" height="14" class="box llm"/><text x="664" y="34" class="s">LLM step (free / open-weight)</text>
+  <rect x="640" y="42" width="18" height="14" class="box code"/><text x="664" y="54" class="s">Deterministic code (no AI)</text>
+  <rect x="855" y="22" width="18" height="14" class="box human"/><text x="879" y="34" class="s">Human checkpoint</text>
+
+  <!-- row 1 -->
+  <rect x="30" y="90" width="200" height="96" class="box"/>
+  <text x="46" y="116" class="t">1. Input</text>
+  <text x="46" y="138" class="s">Hypothesis + interview notes</text>
+  <text x="46" y="156" class="s">(paste or .txt files)</text>
+  <text x="46" y="174" class="s">Q: lines = founder's questions</text>
+
+  <rect x="270" y="90" width="200" height="96" class="box code"/>
+  <text x="286" y="116" class="t">2. Redact (browser)</text>
+  <text x="286" y="138" class="s">Emails, phones, URLs replaced</text>
+  <text x="286" y="156" class="s">before anything leaves the</text>
+  <text x="286" y="174" class="s">browser</text>
+
+  <rect x="510" y="90" width="210" height="96" class="box llm"/>
+  <text x="526" y="116" class="t">3. Extract (1 call / interview)</text>
+  <text x="526" y="138" class="s">Insights: type, stance, severity,</text>
+  <text x="526" y="156" class="s">verbatim quote, reasoning</text>
+  <text x="526" y="174" class="s">+ leading-question flags</text>
+
+  <rect x="760" y="90" width="210" height="96" class="box code"/>
+  <text x="776" y="116" class="t">4. Verify quotes</text>
+  <text x="776" y="138" class="s">Each quote matched against the</text>
+  <text x="776" y="156" class="s">interviewee's own words:</text>
+  <text x="776" y="174" class="s">verified · partial · not found · yours</text>
+
+  <path d="M230 138 H266" class="l"/><path d="M470 138 H506" class="l"/><path d="M720 138 H756" class="l"/>
+
+  <!-- checkpoint 1 -->
+  <rect x="560" y="230" width="410" height="120" class="box human"/>
+  <text x="578" y="258" class="t">5. HUMAN CHECKPOINT 1 — review the evidence</text>
+  <text x="578" y="282" class="s">Approve / edit / reject every card · re-type, re-stance, add notes</text>
+  <text x="578" y="300" class="s">"Show in source" highlights the quote in the notes</text>
+  <text x="578" y="318" class="s">Unverified quotes need an explicit "I checked" before approval</text>
+  <text x="578" y="336" class="s">Founder can add insights the agent missed · gate: 0 pending</text>
+  <path d="M865 186 V226" class="l"/>
+
+  <!-- synth -->
+  <rect x="300" y="230" width="220" height="120" class="box llm"/>
+  <text x="316" y="258" class="t">6. Synthesize (1 call)</text>
+  <text x="316" y="282" class="s">Only APPROVED insights + notes</text>
+  <text x="316" y="300" class="s">Themes, evidence for / against,</text>
+  <text x="316" y="318" class="s">leaning, devil's advocate,</text>
+  <text x="316" y="336" class="s">blind spots, next questions</text>
+
+  <rect x="30" y="230" width="230" height="120" class="box code"/>
+  <text x="46" y="258" class="t">7. Guardrails</text>
+  <text x="46" y="282" class="s">Metrics computed by code</text>
+  <text x="46" y="300" class="s">Invented citation ids removed</text>
+  <text x="46" y="318" class="s">Theme strength recomputed</text>
+  <text x="46" y="336" class="s">Confidence capped if n &lt; 5</text>
+
+  <path d="M556 290 H524" class="l"/><path d="M300 290 H264" class="l"/>
+  <path d="M145 350 V396" class="l"/>
+
+  <!-- checkpoint 2 -->
+  <rect x="30" y="400" width="490" height="110" class="box human"/>
+  <text x="46" y="428" class="t">8. HUMAN CHECKPOINT 2 — the decision</text>
+  <text x="46" y="452" class="s">Persevere / Refine &amp; re-interview / Pivot / Drop — chosen by the founder</text>
+  <text x="46" y="470" class="s">Written rationale (≥ 30 chars) required · agent's leaning shown, not applied</text>
+  <text x="46" y="488" class="s">Founder ticks which next questions to keep · overrides are recorded</text>
+
+  <rect x="560" y="400" width="410" height="110" class="box"/>
+  <text x="578" y="428" class="t">9. Output (download only — no external action)</text>
+  <text x="578" y="452" class="s">Markdown report: decision + rationale, facts, reasoning,</text>
+  <text x="578" y="470" class="s">evidence log with quotes &amp; verification status,</text>
+  <text x="578" y="488" class="s">rejected items, run time, tokens · JSON export</text>
+  <path d="M520 455 H556" class="l"/>
+
+  <!-- providers -->
+  <rect x="30" y="545" width="940" height="70" class="box" style="fill:#fbfbf9"/>
+  <text x="46" y="572" class="t">Model providers (set in .env — all free)</text>
+  <text x="46" y="596" class="s">Groq free tier: llama-3.3-70b-versatile (default)  ·  OpenRouter :free models  ·  Ollama local: llama3.2 / any open-weight model  ·  Offline heuristic mode (no AI)</text>
+</svg>

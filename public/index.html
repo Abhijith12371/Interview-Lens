@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InterviewLens — customer discovery, human in charge</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">◎</span> InterviewLens <small>customer-discovery agent · you make the call</small></div>
+  <div class="meta"><span id="modelBadge" class="badge">…</span><span id="timer" class="badge" title="Active time since you started this run">⏱ 0:00</span></div>
+</header>
+
+<nav class="steps" id="steps">
+  <button data-step="1" class="active">1 · Input</button>
+  <button data-step="2" disabled>2 · Review evidence <em>human checkpoint</em></button>
+  <button data-step="3" disabled>3 · Synthesis</button>
+  <button data-step="4" disabled>4 · Decide <em>human checkpoint</em></button>
+</nav>
+
+<main>
+  <!-- STEP 1 -->
+  <section id="step1" class="panel">
+    <div class="intro">
+      <p><b>What it does:</b> turns raw customer-interview notes into quote-backed evidence for or against your hypothesis, then suggests your next interview questions. Every quote is checked word-for-word against your notes. <b>You</b> approve the evidence and <b>you</b> make the decision.</p>
+    </div>
+    <label class="lbl">Your hypothesis <span class="hint">what you believe and want to test</span></label>
+    <textarea id="hypothesis" rows="2" placeholder="e.g. Freelance designers lose 3+ hours a month chasing late payments and would pay ~€9/month for automated reminders."></textarea>
+
+    <label class="lbl">Interview notes <span class="hint">start each interview with a line <code>### Name / role</code>. Lines starting with <code>Q:</code> are treated as your questions.</span></label>
+    <textarea id="notes" rows="16" placeholder="### Interview 1 — Léa, brand designer&#10;Q: How do you handle invoicing today?&#10;Léa: I use a Google Sheet…"></textarea>
+    <div class="row">
+      <button id="loadSample" class="ghost">Load sample (5 synthetic interviews)</button>
+      <label class="ghost filebtn">Add .txt files <input id="files" type="file" accept=".txt,.md" multiple hidden></label>
+      <label class="check"><input id="redact" type="checkbox" checked> Redact emails, phone numbers &amp; URLs before sending to the model</label>
+      <span class="spacer"></span>
+      <span id="ivCount" class="muted"></span>
+      <button id="runExtract" class="primary">Extract evidence →</button>
+    </div>
+    <div id="err1" class="error" hidden></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="step2" class="panel" hidden>
+    <div class="checkpoint">
+      <b>Human checkpoint 1 — review the evidence.</b> The agent proposes; you decide what counts. Approve, edit or reject every card. Quotes that could not be found word-for-word in your notes are flagged and must be checked by you before approval. Nothing goes to synthesis until every card is reviewed.
+    </div>
+    <div id="flags"></div>
+    <div class="toolbar">
+      <span id="reviewProgress" class="muted"></span>
+      <span class="spacer"></span>
+      <select id="filter"><option value="all">All cards</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="flagged">Unverified quotes</option></select>
+      <button id="approveVerified" class="ghost" title="Approves only cards whose quote was verified word-for-word">Approve all verified</button>
+      <button id="addManual" class="ghost">+ Add an insight the agent missed</button>
+    </div>
+    <div id="cards"></div>
+    <div class="row sticky">
+      <button class="ghost" data-goto="1">← Back</button>
+      <span class="spacer"></span>
+      <span id="synthHint" class="muted"></span>
+      <button id="runSynth" class="primary" disabled>Synthesize approved evidence →</button>
+    </div>
+    <div id="err2" class="error" hidden></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="step3" class="panel" hidden>
+    <div id="synthOut"></div>
+    <div class="row sticky">
+      <button class="ghost" data-goto="2">← Back to evidence</button>
+      <span class="spacer"></span>
+      <button class="primary" data-goto="4">Make your decision →</button>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section id="step4" class="panel" hidden>
+    <div class="checkpoint">
+      <b>Human checkpoint 2 — your decision.</b> The agent gave a leaning, not a verdict. You know things it doesn't (your runway, your conviction, your network). Decide, and write down why — future-you and your co-founders will want to know.
+    </div>
+    <div id="leaningRecap"></div>
+    <label class="lbl">Your decision</label>
+    <div class="choices" id="choices">
+      <label><input type="radio" name="decision" value="Persevere"> <b>Persevere</b><span>the hypothesis holds well enough to build/test the next step</span></label>
+      <label><input type="radio" name="decision" value="Refine & re-interview"> <b>Refine &amp; re-interview</b><span>promising but unclear — run more interviews</span></label>
+      <label><input type="radio" name="decision" value="Pivot"> <b>Pivot</b><span>change segment, problem or solution</span></label>
+      <label><input type="radio" name="decision" value="Drop"> <b>Drop</b><span>the evidence says no</span></label>
+    </div>
+    <label class="lbl">Why? <span class="hint">min. 30 characters — cite insight ids if useful (e.g. I3, I7)</span></label>
+    <textarea id="rationale" rows="4"></textarea>
+    <label class="lbl">Next questions you will actually ask <span class="hint">untick the ones you disagree with</span></label>
+    <div id="qPick"></div>
+    <div class="row">
+      <button class="ghost" data-goto="3">← Back</button>
+      <span class="spacer"></span>
+      <button id="exportMd" class="primary" disabled>Download report (.md)</button>
+      <button id="exportJson" class="ghost" disabled>Download data (.json)</button>
+    </div>
+    <div id="timeSaved"></div>
+  </section>
+</main>
+
+<div id="busy" class="busy" hidden><div class="spinner"></div><div id="busyText">Working…</div></div>
+<footer>Runs on free/open-weight models only. The agent never contacts anyone and never decides for you. <a href="https://github.com/" id="repoLink" hidden>Source</a></footer>
+<script src="app.js"></script>
+</body>
+</html>

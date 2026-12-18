@@ -1,0 +1,13 @@
+# 3-minute demo video script
+
+Record at 1080p. Use the Groq free tier for speed, or say on screen "running locally on Ollama" if you use that. **Make sure no API key or `.env` file is visible.**
+
+| Time | Screen | Voice-over |
+|---|---|---|
+| 0:00–0:20 | Title slide → app home | "After five customer interviews, a founder has two hours of tedious synthesis ahead, and a strong temptation to remember only the quotes that agree with them. InterviewLens does the tedious part and makes you look at the evidence, including the evidence against you." |
+| 0:20–0:40 | Click **Load sample**, show hypothesis + notes, point at the model badge | "Here's a hypothesis about freelance designers and late payments, and five interviews. It runs on Llama 3.3 on Groq's free tier, or fully locally with Ollama. Emails and phone numbers are redacted before anything leaves the browser." |
+| 0:40–1:00 | Click **Extract evidence**, the review page appears | "One model call per interview. Every insight has a verbatim quote, and the code, not the AI, checks each quote word for word against the notes." |
+| 1:00–1:50 | **Human checkpoint 1.** Show the leading-question flag. Click *Show in source* (highlight). Find an unverified card if there is one: the Approve button is disabled until you tick "I checked". Reject one card, change one stance, add a note "came after a leading question". | "First checkpoint: I review every card. It flagged my own leading question, so answers to that are weak evidence. Here I can see the quote in context. This one couldn't be verified, so I can't approve it without checking it myself. I'll reject this one, re-classify this one, and add a note. Nothing goes forward until every card is reviewed." |
+| 1:50–2:25 | Synthesis page: facts computed by code, leaning, evidence for/against, devil's advocate, next questions. Click an `I3` reference to jump back to the card. | "The synthesis only uses what I approved. The counts are computed by code, theme strength depends on how many different interviews back it, and invented citations are removed. It gives a leaning, not a decision, plus a devil's advocate, blind spots, and next questions about past behaviour, not 'would you pay?'." |
+| 2:25–2:50 | **Human checkpoint 2.** Pick *Pivot*, type a rationale citing I-ids, untick one question, download the report. | "Second checkpoint: I decide. Here the evidence says forgetting to invoice hurts more than late payments, so I pivot, and I have to write why. The report records that I overrode the agent." |
+| 2:50–3:00 | Time-saved box + report open | "About 15 minutes instead of two and a half hours, with every claim traceable to a quote. The AI does the reading. The founder does the thinking." |

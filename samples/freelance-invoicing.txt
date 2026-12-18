@@ -1,0 +1,41 @@
+### Interview 1 — Léa, brand designer, Lyon (6 yrs freelance)
+Q: How do you handle invoicing today?
+Léa: I use a Google Sheet and Canva templates. Honestly the invoicing part is fine, it takes me ten minutes.
+Q: And getting paid?
+Léa: That's the nightmare. I have two clients who always pay 45 days late. I spend maybe an hour every Friday writing polite reminder emails, and I hate it because I don't want to sound aggressive and lose the client.
+Q: Have you tried any tools?
+Léa: I tried a paid invoicing app once but it was €25 a month and I stopped after three months. Too expensive for what I used.
+Q: Would you pay for something that sends reminders for you?
+Léa: Maybe, if it was cheap and the emails sounded like me. Under ten euros, I'd try it. You can reach me at lea.design@example.com if you build it.
+
+### Interview 2 — Marco, UI/UX designer, Milan
+Q: Don't you find chasing payments really frustrating?
+Marco: Not really, to be honest. Most of my work is through an agency, they pay on the 30th like clockwork.
+Q: So no late payments at all?
+Marco: Once a year maybe. When it happens I just call the person. A phone call works better than any email.
+Q: What's the most annoying admin task then?
+Marco: Tracking my hours across projects. I always forget to start the timer and end up guessing at the end of the week.
+
+### Interview 3 — Aisha, illustrator, London
+Q: Tell me about the last time a client paid you late.
+Aisha: Late payments are the reason I almost quit freelancing last year. A publisher owed me £3,200 for four months.
+Q: How did you deal with it?
+Aisha: I sent eleven emails. I kept a spreadsheet with dates of every reminder so I could escalate. It took hours I could have spent drawing.
+Q: What would have helped?
+Aisha: Something that escalates automatically, like friendly reminder, then firmer, then a late-fee notice. I'd easily pay £10 a month, it would pay for itself with one invoice.
+
+### Interview 4 — Tom, motion designer, Berlin
+Q: How do you get paid?
+Tom: Mostly through Malt, the platform handles payment, so I don't chase anyone.
+Q: And direct clients?
+Tom: I have two direct clients. One is slow. I send a WhatsApp message and it usually works within a week.
+Q: Would an automated reminder tool interest you?
+Tom: Not really. My accountant already sends reminders as part of her service. I wouldn't pay twice.
+
+### Interview 5 — Chloé, web designer, Paris
+Q: Walk me through what happens when you finish a project.
+Chloé: I lose money because I forget to invoice, not because clients pay late. When I finish a project I'm already on the next one.
+Q: How often does that happen?
+Chloé: Last quarter I found three invoices I never sent, around €1,800 in total. I only noticed while doing my taxes.
+Q: And when you do send them?
+Chloé: Usually they pay within a couple of weeks. A reminder tool would be nice but what I really need is something that tells me "you finished this, invoice it now".

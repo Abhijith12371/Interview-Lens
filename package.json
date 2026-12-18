@@ -1,0 +1,13 @@
+{
+  "name": "interviewlens",
+  "version": "1.0.0",
+  "description": "Customer-discovery agent for founders: quote-verified interview synthesis with human checkpoints. Free/open-weight models only.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run-test.js",
+    "test:e2e": "node test/run-test.js --e2e"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
