@@ -28,7 +28,8 @@ InterviewLens takes a hypothesis and raw interview notes and:
 ## How we built it
 
 - **Node.js** server with **zero dependencies** and a **vanilla JS** front-end. Clone and run `node server.js`.
-- Any **OpenAI-compatible free endpoint**: Groq free tier with `llama-3.3-70b-versatile` (default), OpenRouter `:free` models, or **Ollama** for fully local open-weight models. There's also an offline no-AI mode so anyone can try the interface instantly.
+- Any **OpenAI-compatible free endpoint**: Groq free tier with `llama-3.3-70b-versatile` (default), **DeepSeek-R1** open-weight running locally through Ollama, OpenRouter `:free` models, or any other Ollama model. There's also an offline no-AI mode so anyone can try the interface instantly.
+- An optional **paid** DeepSeek API provider exists for founders who already pay for it. It is off by default, flagged in red in the app, and not used for this entry.
 - **N + 1 model calls per run** (one per interview, plus synthesis), about 1,700 tokens per interview.
 - The trust layer is deliberately **not AI**: quote verification, metrics and citation checks are plain code, so the founder doesn't have to trust the model.
 - AI-assisted building: Claude Code helped write the code and docs (declared in the AI Disclosure).
@@ -86,12 +87,13 @@ Details: `docs/HUMAN_JUDGMENT.md`.
 | Model / tool | Provider | Role | Plan | Calls / tokens per run |
 |---|---|---|---|---|
 | Llama 3.3 70B Versatile | Groq | Extraction + synthesis (default) | Free tier | N + 1 calls; ≈ 1,700 tokens per interview |
-| Llama 3.3 70B Instruct `:free` | OpenRouter | Alternative | Free model | same |
+| DeepSeek-R1 7B | Local, Ollama | Alternative, fully local | Open-weight (MIT) | same |
+| Gemma 4 31B `:free` | OpenRouter | Alternative | Free model | same |
 | Llama 3.2 3B (or any Ollama model) | Local, Ollama | Alternative, fully local | Open-weight | same; measured 6 calls / 8,321 tokens for 5 interviews |
 | Deterministic JS | — | Quote verification, metrics, guardrails, redaction | — | 0 |
 | Claude Code (Claude Opus 5.5, Anthropic) | Anthropic | **Building only**: helped write code and docs. Not used at runtime. | — | — |
 
-No paid AI at runtime. No keys in the repo. Full statement: `docs/AI_DISCLOSURE.md`.
+No paid AI at runtime in the entry. An optional paid DeepSeek API provider exists in the code, off by default, and is not used for the demo or judging. No keys in the repo. Full statement: `docs/AI_DISCLOSURE.md`.
 
 ## How judges can test it for free
 

@@ -18,6 +18,16 @@ async function init() {
     const b = $('#modelBadge');
     b.textContent = S.config.offline ? 'Offline mode · no AI' : `${S.config.model} · ${S.config.plan}`;
     if (!S.config.ready) { b.textContent += ' · API key missing'; b.style.background = '#fde8e6'; }
+    if (S.config.paid) {
+      b.style.background = '#fde8e6'; b.style.color = '#a1342a';
+      b.title = 'Paid pay-per-token API: not allowed for the challenge entry, demo video or judging.';
+      const warn = document.createElement('div');
+      warn.className = 'error';
+      warn.style.margin = '0';
+      warn.style.borderRadius = '0';
+      warn.textContent = '⚠ Running on a PAID model API (' + S.config.model + '). Fine for your own use, but not for the challenge demo or judging: switch LLM_PROVIDER to a free option (groq, openrouter, deepseek local, ollama).';
+      document.querySelector('.top').after(warn);
+    }
   } catch { $('#modelBadge').textContent = 'server unreachable'; }
   document.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => go(+el.dataset.goto)));
   document.querySelectorAll('#steps button').forEach((el) => el.addEventListener('click', () => go(+el.dataset.step)));
@@ -310,6 +320,7 @@ function buildMarkdown() {
   const rejected = S.insights.filter((i) => i.status === 'rejected');
   const L = [];
   L.push(`# Customer discovery report`, '', `_Generated ${new Date().toLocaleString()} with InterviewLens (${S.config.model}, ${S.config.plan}). The decision below was made by a human._`, '');
+  if (S.config.paid) L.push(`> ⚠ This run used a paid model API. It is not a run of the free challenge configuration.`, '');
   L.push(`## Hypothesis`, '', `> ${S.hypothesis}`, '');
   L.push(`## Decision (human)`, '', `**${decision()}** — ${$('#rationale').value.trim()}`, '', `Agent's leaning was **${s.assessment.leaning.replace(/_/g, ' ')}** (confidence ${s.assessment.confidence}). Founder ${agreement() ? 'agreed' : '**overrode the agent**'}.`, '');
   L.push(`## Facts`, '', `- Interviews: ${m.interviews_total} (${m.interviews_supporting} with supporting, ${m.interviews_contradicting} with contradicting evidence)`, `- Insights approved: ${m.approved_insights} · rejected by founder: ${m.rejected_insights} · quotes verified word-for-word: ${m.verified_quotes}/${m.approved_insights}`);

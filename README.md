@@ -40,17 +40,23 @@ Click **Load sample** to try 5 synthetic interviews.
 
 | Option | Setup | Notes |
 |---|---|---|
-| **Groq free tier** (default, recommended) | Get a free key at <https://console.groq.com/keys> (no card). Set `LLM_PROVIDER=groq` and `LLM_API_KEY=...` | `llama-3.3-70b-versatile`, open-weight, fast (~15 s per run). |
-| **OpenRouter free models** | Free key at <https://openrouter.ai/keys>. `LLM_PROVIDER=openrouter` | Uses a `:free` model, e.g. `meta-llama/llama-3.3-70b-instruct:free`. |
-| **Ollama (fully local)** | Install <https://ollama.com>, run `ollama pull llama3.2`. `LLM_PROVIDER=ollama` | No key, no data leaves your machine. Slower on CPU (~2–3 min per run for 5 interviews). |
-| **Offline mode** | `LLM_PROVIDER=mock` (default if no key is set) | **No AI** — keyword heuristics only. For trying the UI with zero setup. Clearly labelled in the app. |
+| **Groq free tier** (default) | Get a free key at <https://console.groq.com/keys> (no card). Set `LLM_PROVIDER=groq` and `LLM_API_KEY=...` | `llama-3.3-70b-versatile`, open-weight, ~15 s per run. |
+| **DeepSeek-R1, local** | Install <https://ollama.com>, run `ollama pull deepseek-r1:7b`. `LLM_PROVIDER=deepseek` | Open-weight (MIT licence), no key, no account, **no data leaves your machine**. Slow on a laptop CPU. |
+| **OpenRouter free models** | Free key at <https://openrouter.ai/keys>. `LLM_PROVIDER=openrouter` | Uses a `:free` model (default `google/gemma-4-31b-it:free`). The free list changes; check <https://openrouter.ai/models?max_price=0>. At the time of writing there is no free DeepSeek model there. |
+| **Other Ollama models** | `ollama pull llama3.2`, `LLM_PROVIDER=ollama` | Any local open-weight model; set `LLM_MODEL`. |
+| **Offline mode** | `LLM_PROVIDER=mock` (default if no key is set) | **No AI**, keyword heuristics only. For trying the UI with zero setup. Clearly labelled in the app. |
 
 Any other OpenAI-compatible free endpoint works too: set `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`.
+
+#### Optional, paid: DeepSeek API
+
+`LLM_PROVIDER=deepseek-api` with a key from <https://platform.deepseek.com> uses `deepseek-chat` on DeepSeek's **pay-per-token** API. It is there for founders who already pay for it. It is **not** part of the challenge entry: the demo, the judging setup and every number in our docs use the free options above. When it is active, the app shows a red "paid model" banner and the exported report says so.
 
 ## For judges: test it at no cost
 
 1. Install Node 18+, clone the repo, `node server.js` → <http://localhost:3000>, **Load sample**, click through. That works instantly in offline mode.
-2. For the real agent: create a free Groq key (1 minute, no credit card), put it in `.env` with `LLM_PROVIDER=groq`, restart.
+2. For the real agent: create a free Groq key (1 minute, no credit card), `cp .env.example .env`, paste the key into `LLM_API_KEY`, restart.
+   Prefer no account at all? Install Ollama, `ollama pull deepseek-r1:7b`, and set `LLM_PROVIDER=deepseek`.
 3. Tests: `node test/run-test.js` (guardrail unit tests) and, with the server running, `node test/run-test.js --e2e` (full run against your configured model).
 
 ## How a run works

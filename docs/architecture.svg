@@ -91,5 +91,5 @@
   <!-- providers -->
   <rect x="30" y="545" width="940" height="70" class="box" style="fill:#fbfbf9"/>
   <text x="46" y="572" class="t">Model providers (set in .env — all free)</text>
-  <text x="46" y="596" class="s">Groq free tier: llama-3.3-70b-versatile (default)  ·  OpenRouter :free models  ·  Ollama local: llama3.2 / any open-weight model  ·  Offline heuristic mode (no AI)</text>
+  <text x="46" y="596" class="s">Groq free tier: Llama 3.3 70B (default)  ·  DeepSeek-R1 open-weight via Ollama  ·  OpenRouter :free models  ·  any Ollama model  ·  Offline (no AI)</text>
 </svg>

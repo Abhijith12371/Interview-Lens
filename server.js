@@ -20,8 +20,12 @@ loadEnv(path.join(ROOT, '.env'));
 
 // ---------------------------------------------------------------- config
 const PRESETS = {
+  // DeepSeek-R1 (MIT-licensed open weights) via Ollama on the user's machine. The paid DeepSeek API is NOT used.
+  deepseek: { baseUrl: 'http://localhost:11434/v1', model: 'deepseek-r1:7b', needsKey: false, plan: 'DeepSeek-R1 open-weight, runs locally' },
+  // PAID pay-per-token API. Optional, for the user's own runs only — NOT part of the challenge entry (Equal Access rule).
+  'deepseek-api': { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', needsKey: true, plan: 'PAID DeepSeek API (not challenge-eligible)', paid: true },
   groq: { baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', needsKey: true, plan: 'Groq free tier' },
-  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', needsKey: true, plan: 'OpenRouter free model' },
+  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'google/gemma-4-31b-it:free', needsKey: true, plan: 'OpenRouter free model' },
   ollama: { baseUrl: 'http://localhost:11434/v1', model: 'llama3.2', needsKey: false, plan: 'Open-weight, runs locally' },
   mock: { baseUrl: '', model: 'offline heuristic (no AI)', needsKey: false, plan: 'No model: keyword heuristics' },
 };
@@ -33,6 +37,7 @@ const CFG = {
   model: process.env.LLM_MODEL || preset.model,
   apiKey: process.env.LLM_API_KEY || '',
   needsKey: preset.needsKey,
+  paid: !!preset.paid,
   plan: preset.plan,
 };
 const PORT = Number(process.env.PORT || 3000);
@@ -93,7 +98,15 @@ async function chatJSON(system, user) {
     };
     if (useJsonMode) body.response_format = { type: 'json_object' };
     const t0 = Date.now();
-    const res = await fetch(`${CFG.baseUrl}/chat/completions`, { method: 'POST', headers, body: JSON.stringify(body) });
+    let res;
+    try {
+      res = await fetch(`${CFG.baseUrl}/chat/completions`, { method: 'POST', headers, body: JSON.stringify(body) });
+    } catch (e) {
+      const local = /localhost|127\.0\.0\.1/.test(CFG.baseUrl);
+      throw new Error(local
+        ? `Cannot reach the local model at ${CFG.baseUrl}. Is Ollama running? Install it from https://ollama.com and run: ollama pull ${CFG.model}`
+        : `Cannot reach ${CFG.baseUrl}: ${e.message}`);
+    }
     if (res.status === 429 && attempt < 3) {
       const wait = Math.min(20, Number(res.headers.get('retry-after')) || 5 * (attempt + 1));
       console.warn(`[llm] rate limited, retrying in ${wait}s`);
@@ -389,6 +402,7 @@ if (require.main === module) {
   server.listen(PORT, () => {
     console.log(`\n  InterviewLens running at http://localhost:${PORT}`);
     console.log(`  Provider: ${CFG.provider} | Model: ${CFG.model} | ${CFG.plan}`);
+    if (CFG.paid) console.log('  WARNING: this is a PAID API. Do not use it for the challenge entry, demo video or judging (Equal Access rule).');
     if (CFG.needsKey && !CFG.apiKey) console.log('  WARNING: LLM_API_KEY is not set — requests will fail. See README.');
     if (CFG.provider === 'mock') console.log('  Offline mode (no AI). Set LLM_PROVIDER=groq|openrouter|ollama in .env for the real agent.');
     console.log('');
@@ -397,7 +411,7 @@ if (require.main === module) {
 module.exports = { verifyQuote, parseJSONLoose, computeMetrics, sanitizeSynthesis, mockExtract };
 
 // ---------------------------------------------------------------- helpers
-function modelInfo() { return { provider: CFG.provider, model: CFG.model, plan: CFG.plan, ready: !(CFG.needsKey && !CFG.apiKey), offline: CFG.provider === 'mock' }; }
+function modelInfo() { return { provider: CFG.provider, model: CFG.model, plan: CFG.plan, ready: !(CFG.needsKey && !CFG.apiKey), offline: CFG.provider === 'mock', paid: CFG.paid }; }
 function newUsage() { return { calls: 0, prompt_tokens: 0, completion_tokens: 0, estimated: false, ms: 0 }; }
 function addUsage(u, x) { u.calls += x.calls; u.prompt_tokens += x.prompt_tokens; u.completion_tokens += x.completion_tokens; u.estimated = u.estimated || x.estimated; u.ms += x.ms; }
 function estimateTokens(s) { return Math.ceil(String(s).length / 4); }

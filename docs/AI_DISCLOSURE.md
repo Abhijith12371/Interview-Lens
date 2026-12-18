@@ -2,16 +2,25 @@
 
 ## 1. Models used at runtime (inside the agent)
 
-The agent talks to one OpenAI-compatible endpoint, chosen by the user in `.env`. Every option is free.
+The agent talks to one OpenAI-compatible endpoint, chosen by the user in `.env`. Every option listed in this table is free. One optional paid provider is declared separately below.
 
 | Model | Provider | Role in the agent | Plan | Default? |
 |---|---|---|---|---|
 | `llama-3.3-70b-versatile` (Meta Llama 3.3, open-weight) | Groq | Extraction (1 call per interview) and synthesis (1 call) | **Groq free tier**, no credit card | ✅ default |
-| `meta-llama/llama-3.3-70b-instruct:free` (open-weight) | OpenRouter | Same | **OpenRouter free model** (`:free` variant) | optional |
+| `deepseek-r1:7b` (DeepSeek-R1, open-weight, MIT licence) | Ollama, on the user's computer | Same | **Open-weight, local**, no account | optional |
+| `google/gemma-4-31b-it:free` (open-weight) | OpenRouter | Same | **OpenRouter free model** (`:free` variant) | optional |
 | `llama3.2` 3B (Meta, open-weight) or any Ollama model | Ollama, on the user's computer | Same | **Open-weight, local**, no account | optional (used for our test run) |
 | none | — | Offline heuristic mode: keyword rules, no AI | — | fallback when no key is set |
 
 No paid credits, paid plans or premium subscriptions are used or needed at runtime.
+
+### Optional paid provider (not part of the entry)
+
+The code also supports `LLM_PROVIDER=deepseek-api`, DeepSeek's **pay-per-token** API (`deepseek-chat`), for founders who already pay for it. We declare it here so nothing is hidden:
+
+- It is **off by default** and is **not** used in the demo video, the judging setup, or any measurement in these docs.
+- When it is active, the app shows a red "paid model" banner, the server prints a warning, and the exported report is marked as a paid run.
+- Every feature works the same on the free options, so nobody needs it.
 
 ### Calls and tokens per run
 
